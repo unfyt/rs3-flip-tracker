@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RS3 Flip Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/app.css?v=amber5" />
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
+      <symbol id="icon-board" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></symbol>
+      <symbol id="icon-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /><path d="M18 16l2 2 2-2" /></symbol>
+      <symbol id="icon-watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></symbol>
+      <symbol id="icon-scout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="M20 20l-3.5-3.5" /></symbol>
+      <symbol id="icon-log" viewBox="0 0 24 24"><path d="M6 4h10l2 2v14H6z" /><path d="M9 10h6M9 14h6M9 18h4" /></symbol>
+      <symbol id="icon-playbook" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 00-3 3V4z" /><path d="M8 7h8M8 11h8M8 15h5" /></symbol>
+      <symbol id="icon-pnl" viewBox="0 0 24 24"><path d="M4 18V6M4 18h16" /><path d="M8 14l3-4 3 2 4-6" /></symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M4.9 6.5l1.4 1.4M17.7 16.1l1.4 1.4M3 12h2M19 12h2M4.9 17.5l1.4-1.4M17.7 7.9l1.4-1.4" /></symbol>
+      <symbol id="icon-collapse" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6" /></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6" /></symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0112 19c-6 0-10-7-10-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c6 0 10 7 10 7a18.5 18.5 0 01-2.16 3.19" /><path d="M14.12 14.12a3 3 0 11-4.24-4.24" /><path d="M1 1l22 22" /></symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></symbol>
+      <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z" /></symbol>
+    </svg>
+
+    <div id="app" class="layout">
+      <aside class="rail" aria-label="Primary">
+        <a class="brand" href="#" id="brand-home" title="RS3 Flip Tracker">
+          <svg class="coin" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="coinGrad" x1="8" y1="4" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f2c75a" />
+                <stop offset="0.45" stop-color="#e0a12a" />
+                <stop offset="1" stop-color="#9a6414" />
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="18" fill="url(#coinGrad)" />
+            <circle cx="20" cy="20" r="15.2" fill="none" stroke="#8a5a10" stroke-width="1.2" />
+            <circle cx="20" cy="20" r="12.4" fill="#e0a12a" stroke="#f0c45a" stroke-width="1" />
+            <text x="20" y="24.5" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" font-weight="700" fill="#6e430c">gp</text>
+            <circle cx="14" cy="13" r="2.2" fill="#f6d98a" opacity="0.45" />
+          </svg>
+          <span class="brand-text">
+            <span class="eyebrow">RS3</span>
+            <span class="name">Flip Tracker</span>
+          </span>
+        </a>
+
+        <button type="button" class="rail-expand-top" id="btn-nav-expand" title="Expand navigation" aria-label="Expand navigation">
+          <svg aria-hidden="true"><use href="#icon-expand" /></svg>
+        </button>
+
+        <nav class="nav-list" id="nav">
+          <button type="button" data-view="board" class="active" title="Board">
+            <svg aria-hidden="true"><use href="#icon-board" /></svg>
+            <span class="lbl">Board</span>
+          </button>
+          <button type="button" data-view="queue" title="Queue">
+            <svg aria-hidden="true"><use href="#icon-queue" /></svg>
+            <span class="lbl">Queue</span>
+          </button>
+          <button type="button" data-view="watch" title="Watch">
+            <svg aria-hidden="true"><use href="#icon-watch" /></svg>
+            <span class="lbl">Watch</span>
+          </button>
+          <button type="button" data-view="scout" title="Scout">
+            <svg aria-hidden="true"><use href="#icon-scout" /></svg>
+            <span class="lbl">Scout</span>
+          </button>
+          <button type="button" data-view="log" title="Log">
+            <svg aria-hidden="true"><use href="#icon-log" /></svg>
+            <span class="lbl">Log</span>
+          </button>
+          <button type="button" data-view="playbook" title="Playbook">
+            <svg aria-hidden="true"><use href="#icon-playbook" /></svg>
+            <span class="lbl">Playbook</span>
+          </button>
+          <button type="button" data-view="pnl" title="P&amp;L">
+            <svg aria-hidden="true"><use href="#icon-pnl" /></svg>
+            <span class="lbl">P&amp;L</span>
+          </button>
+        </nav>
+
+        <button type="button" class="rail-collapse" id="btn-nav-toggle" title="Collapse navigation" aria-expanded="true">
+          <svg class="chev" aria-hidden="true"><use href="#icon-collapse" /></svg>
+          <span class="lbl">Collapse</span>
+        </button>
+        <button type="button" class="rail-settings" data-view="settings" title="Settings" aria-label="Settings">
+          <svg aria-hidden="true"><use href="#icon-settings" /></svg>
+          <span class="lbl">Settings</span>
+        </button>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <div class="topbar-title">
+            <small id="topbar-eyebrow">Session · desktop</small>
+            <h1 id="topbar-heading">Active board</h1>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-sm" id="btn-refresh-prices" title="Refresh GE prices">↻ Prices</button>
+            <button type="button" class="btn btn-sm" id="btn-margin-check" data-action="margin-check" title="Note post-tax margin without opening a position">+ Margin check</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-new-flip">+ New flip</button>
+          </div>
+        </header>
+
+        <div class="strip" id="capital-strip">
+          <div class="strip-cell">
+            <div class="strip-label">Cash on hand</div>
+            <div class="strip-value" id="strip-cash">—</div>
+          </div>
+          <div class="strip-cell">
+            <div class="strip-label">Locked</div>
+            <div class="strip-value" id="strip-locked">—</div>
+          </div>
+          <div class="strip-cell">
+            <div class="strip-label">Deployable</div>
+            <div class="strip-value" id="strip-free">—</div>
+            <div class="strip-sub">Free to place</div>
+          </div>
+          <div class="strip-cell">
+            <div class="strip-label">Today P&amp;L</div>
+            <div class="strip-value" id="strip-today">—</div>
+            <div class="strip-sub">All-time <span id="strip-alltime">—</span></div>
+          </div>
+          <div class="strip-cell strip-slots-cell">
+            <div class="strip-label">GE slots</div>
+            <div class="slots-row">
+              <div class="slots" id="strip-slots"></div>
+              <div class="strip-value" id="strip-slots-label">0 / 8</div>
+            </div>
+            <div class="strip-sub" id="strip-slots-sub">Open —</div>
+          </div>
+        </div>
+
+        <main class="main">
+          <!-- BOARD -->
+          <section class="view active" id="view-board">
+            <div class="view-head">
+              <h1 class="sr-only">Active board</h1>
+              <div class="toolbar board-toolbar">
+                <span class="hint" id="board-count"></span>
+                <span class="stale" id="board-prices-meta" hidden>
+                  <span class="dot" aria-hidden="true"></span>
+                  <span id="board-prices-text">Wiki prices</span>
+                </span>
+              </div>
+            </div>
+            <div id="board-empty" class="empty hidden">
+              <h2>No open flips</h2>
+              <p>
+                Board starts fresh. Import your FLIP_LOG from Settings (incomplete rows are written off),
+                then open a new flip when you place a GE buy. Margin check stays in the top bar if you
+                just want to note a post-tax margin without locking a slot.
+              </p>
+              <button type="button" class="btn btn-primary" id="board-cta-new">+ New flip</button>
+              <button type="button" class="btn" id="board-cta-import" style="margin-left: 8px">Import sheet…</button>
+            </div>
+            <div class="table-wrap hidden" id="board-table-wrap">
+              <table class="data" id="board-table">
+                <thead>
+                  <tr>
+                    <th>Slot</th>
+                    <th>Item</th>
+                    <th>Status</th>
+                    <th class="num">Avg buy</th>
+                    <th class="num">Qty left</th>
+                    <th class="num">Locked</th>
+                    <th class="num" title="Grand Exchange live low / high">GE low / high</th>
+                    <th class="num" title="After-tax live high − your avg buy (per item)">Margin</th>
+                    <th>Hold</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="board-peeks" id="board-peeks">
+              <section class="peek-pane">
+                <div class="peek-h">
+                  <span>Queue · Active</span>
+                  <button type="button" class="linkish" data-goto="queue">View all</button>
+                </div>
+                <div class="table-wrap peek-table">
+                  <table class="data" id="board-queue-peek">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th class="num">Bid</th>
+                        <th class="num" title="Avg − bid">Diff</th>
+                        <th>Wait</th>
+                        <th>Status</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+              <section class="peek-pane">
+                <div class="peek-h">
+                  <span>Scout · Stretch</span>
+                  <button type="button" class="linkish" data-goto="scout">View all</button>
+                </div>
+                <div class="table-wrap peek-table">
+                  <table class="data" id="board-scout-peek">
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th class="num">Margin</th>
+                        <th class="num" title="(latest − avg) / |avg|">Stretch</th>
+                        <th class="num">24h vol</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <!-- QUEUE -->
+          <section class="view" id="view-queue">
+            <div class="view-head">
+              <h1 class="sr-only">Buy / overnight queue</h1>
+              <div class="toolbar">
+                <div class="seg" id="queue-tab" role="tablist" aria-label="Queue view">
+                  <button type="button" class="seg-btn active" data-qtab="active">Active</button>
+                  <button type="button" class="seg-btn" data-qtab="history">History</button>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-queue">+ Add bid</button>
+              </div>
+            </div>
+            <p class="hint" style="margin: 0 0 10px">
+              Log a bid → wait for fill → settle (filled / cancel) or promote to a flip. Wait time is queue-only;
+              flip hold is tracked separately. History is not Log / P&amp;L.
+            </p>
+            <div id="queue-empty" class="empty hidden">
+              <h2>Queue is empty</h2>
+              <p>Plan overnight bids here. Import OVN_FLIP from Settings, or add a line manually.</p>
+            </div>
+            <div class="table-wrap" id="queue-table-wrap">
+              <table class="data" id="queue-table">
+                <thead id="queue-thead"></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- WATCH -->
+          <section class="view" id="view-watch">
+            <div class="view-head">
+              <h1 class="sr-only">Watch list</h1>
+              <div class="toolbar">
+                <label class="filter-inline">Sort
+                  <select id="watch-sort">
+                    <option value="added-desc">Added (newest)</option>
+                    <option value="added-asc">Added (oldest)</option>
+                    <option value="name-asc">Name A–Z</option>
+                    <option value="name-desc">Name Z–A</option>
+                    <option value="margin-desc">Margin</option>
+                    <option value="guide-desc">GE guide</option>
+                    <option value="disc-desc">Disc % vs guide</option>
+                    <option value="stretch-desc">Stretch %</option>
+                    <option value="vol-desc">24h vol</option>
+                  </select>
+                </label>
+                <button type="button" class="btn btn-sm" id="btn-watch-seed" title="Add items from your flip log / margin checks">Seed from log</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-watch">+ Add</button>
+              </div>
+            </div>
+            <div id="watch-empty" class="empty hidden">
+              <h2>Nothing watched</h2>
+              <p>
+                Track items you like to trade — live low/high and post-tax margin refresh from the top bar.
+                Import WATCH_LIST from Settings, seed from your log, or add from Scout.
+              </p>
+            </div>
+            <div class="table-wrap" id="watch-table-wrap">
+              <table class="data" id="watch-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Added</th>
+                    <th class="num">Limit</th>
+                    <th class="num">Low</th>
+                    <th class="num">High</th>
+                    <th class="num" title="Wiki GE Market Watch / guide price">Guide</th>
+                    <th class="num" title="(guide − low) / guide — + means insta-sell below guide">Disc %</th>
+                    <th class="num">Margin</th>
+                    <th class="num" title="Post-tax margin from 24h avg high/low">Avg 24h</th>
+                    <th class="num" title="Latest − 24h avg margin">Δ</th>
+                    <th class="num" title="(latest − avg) / |avg| — + means fatter than usual">Stretch</th>
+                    <th class="num" title="24h high+low trade volume from Wiki">24h vol</th>
+                    <th class="num">Limit edge</th>
+                    <th>Note</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- SCOUT -->
+          <section class="view" id="view-scout">
+            <div class="view-head">
+              <h1 class="sr-only">Scout</h1>
+              <div class="toolbar">
+                <span class="hint" id="scout-meta"></span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-scout-run">↻ Scan market</button>
+              </div>
+            </div>
+            <p class="hint" style="margin: 0 0 10px">
+              Ranks by live margin × 24h volume. <strong>Guide</strong> is Wiki GE Market Watch price;
+              <strong>Recent</strong> is 24h volume-weighted trade mid; <strong>Disc %</strong> =
+              (guide − low) / guide — steep discount when low sits under guide.
+            </p>
+            <div class="filters" id="scout-filters">
+              <label class="filter-inline">Min margin
+                <input type="text" id="scout-min-margin" inputmode="decimal" value="100k" autocomplete="off" placeholder="e.g. 100k" style="width: 110px" />
+              </label>
+              <label class="filter-inline">Min 24h vol
+                <input type="text" id="scout-min-vol" inputmode="decimal" value="200" autocomplete="off" style="width: 90px" />
+              </label>
+              <label class="filter-inline">Max capital @ limit
+                <input type="text" id="scout-max-cap" inputmode="decimal" value="" autocomplete="off" placeholder="e.g. 100m" style="width: 120px" />
+              </label>
+              <label class="filter-inline">Min limit
+                <input type="text" id="scout-min-limit" inputmode="decimal" value="1" autocomplete="off" style="width: 70px" />
+              </label>
+              <label class="filter-inline">Sort
+                <select id="scout-sort">
+                  <option value="score">Score</option>
+                  <option value="margin">Margin</option>
+                  <option value="disc">Disc % (vs guide)</option>
+                  <option value="guide">Guide price</option>
+                  <option value="avgMargin">Avg 24h</option>
+                  <option value="stretch">Stretch %</option>
+                  <option value="volume">Volume</option>
+                  <option value="limitEdge">Limit edge</option>
+                </select>
+              </label>
+              <label class="filter-inline" style="gap: 6px">
+                <input type="checkbox" id="scout-known" />
+                Known only (log / watch / queue)
+              </label>
+              <label class="filter-inline" style="gap: 6px" title="Drop stale quotes, one-sided volume, and high/low spreads over 2.5×">
+                <input type="checkbox" id="scout-sane" checked />
+                Sane spreads
+              </label>
+              <input type="search" id="scout-search" placeholder="Filter name…" style="min-width: 160px" />
+            </div>
+            <div id="scout-empty" class="empty">
+              <h2>No scout results yet</h2>
+              <p>Click <strong>Scan market</strong> to pull Wiki /latest + /24h volume and rank candidates.</p>
+              <button type="button" class="btn btn-primary" id="btn-scout-run-empty">↻ Scan market</button>
+            </div>
+            <div class="table-wrap hidden" id="scout-table-wrap">
+              <table class="data" id="scout-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th class="num">Limit</th>
+                    <th class="num" title="Latest insta-sell (last sell)">Low</th>
+                    <th class="num" title="Latest insta-buy">High</th>
+                    <th class="num" title="Wiki GE Market Watch / guide price">Guide</th>
+                    <th class="num" title="24h volume-weighted avg of high/low trades">Recent</th>
+                    <th class="num" title="(guide − low) / guide">Disc %</th>
+                    <th class="num">Margin</th>
+                    <th class="num" title="Post-tax from 24h avg high/low">Avg 24h</th>
+                    <th class="num" title="Latest − 24h avg margin">Δ</th>
+                    <th class="num" title="(latest − avg) / |avg|">Stretch</th>
+                    <th class="num">24h vol</th>
+                    <th class="num">Cap @ limit</th>
+                    <th class="num">Limit edge</th>
+                    <th class="num">Score</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- LOG -->
+          <section class="view" id="view-log">
+            <div class="view-head">
+              <h1 class="sr-only">Log</h1>
+              <div class="toolbar">
+                <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+              </div>
+            </div>
+            <div class="filters">
+              <div class="seg" id="log-kind" role="tablist" aria-label="Kind">
+                <button type="button" class="seg-btn active" data-kind="all">All</button>
+                <button type="button" class="seg-btn" data-kind="flip">Flips</button>
+                <button type="button" class="seg-btn" data-kind="marginCheck">Margin checks</button>
+              </div>
+              <input type="search" id="log-search" placeholder="Search item…" style="min-width: 200px" />
+              <input type="date" id="log-from" />
+              <input type="date" id="log-to" />
+              <select id="log-status">
+                <option value="all">All statuses</option>
+                <option value="closed">Closed</option>
+                <option value="open">Open</option>
+                <option value="cancelled">Write-offs</option>
+              </select>
+              <select id="log-wl">
+                <option value="all">Win / loss</option>
+                <option value="win">Wins</option>
+                <option value="loss">Losses</option>
+              </select>
+            </div>
+            <div id="log-empty" class="empty hidden">
+              <h2>No entries yet</h2>
+              <p>Import FLIP_LOG.html from Settings, open a flip, or save a margin check.</p>
+            </div>
+            <div class="table-wrap" id="log-table-wrap">
+              <table class="data" id="log-table">
+                <thead>
+                  <tr>
+                    <th>Opened</th>
+                    <th>Item</th>
+                    <th>Kind</th>
+                    <th>Status</th>
+                    <th class="num">Buy / sell-low</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Sell / buy-high</th>
+                    <th class="num">Cost</th>
+                    <th class="num">Net / margin</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- PLAYBOOK -->
+          <section class="view" id="view-playbook">
+            <div class="view-head">
+              <h1 class="sr-only">Item playbook</h1>
+              <div class="toolbar">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-add-playbook">+ Add item</button>
+              </div>
+            </div>
+            <div id="playbook-empty" class="empty hidden">
+              <h2>No playbook entries</h2>
+              <p>Import FLIPPING.html or add target margins, hold times, and nudge sizes per item.</p>
+            </div>
+            <div class="table-wrap" id="playbook-table-wrap">
+              <table class="data" id="playbook-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Target margin</th>
+                    <th>Update time</th>
+                    <th>Nudge</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- P&L -->
+          <section class="view" id="view-pnl">
+            <div class="view-head">
+              <h1 class="sr-only">Daily P&amp;L</h1>
+              <div class="toolbar">
+                <input type="date" id="pnl-date" />
+              </div>
+            </div>
+            <div class="pnl-cards">
+              <div class="pnl-card">
+                <div class="strip-label">Cost</div>
+                <div class="strip-value" id="pnl-cost">—</div>
+              </div>
+              <div class="pnl-card">
+                <div class="strip-label">Realized cost</div>
+                <div class="strip-value" id="pnl-realized">—</div>
+              </div>
+              <div class="pnl-card">
+                <div class="strip-label">Profit</div>
+                <div class="strip-value" id="pnl-profit">—</div>
+              </div>
+              <div class="pnl-card">
+                <div class="strip-label">Margin %</div>
+                <div class="strip-value" id="pnl-margin">—</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="pnl-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th class="num">Cost</th>
+                    <th class="num">Net</th>
+                    <th class="num">Margin</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- SETTINGS -->
+          <section class="view" id="view-settings">
+            <div class="view-head">
+              <h1 class="sr-only">Settings</h1>
+            </div>
+            <div class="settings-grid">
+              <div class="settings-card">
+                <h3>Capital &amp; tax</h3>
+                <div class="form-row">
+                  <label for="set-cash">Cash on hand (gp)</label>
+                  <input type="text" id="set-cash" inputmode="decimal" autocomplete="off" placeholder="e.g. 100m" />
+                </div>
+                <div class="form-row">
+                  <label for="set-tax">GE sell tax rate</label>
+                  <input type="number" id="set-tax" min="0" max="0.1" step="0.001" />
+                  <div class="hint">Default 0.02 (2%). Applied as sell × (1 − tax).</div>
+                </div>
+                <div class="form-row">
+                  <label>GE slots</label>
+                  <input type="text" value="8 (fixed)" disabled />
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-save-settings">Save</button>
+              </div>
+
+              <div class="settings-card">
+                <h3>Import from sheets</h3>
+                <p class="hint" style="margin-top: 0">
+                  Accepts Google Sheets HTML waffle exports or CSV. FLIP_LOG first — rows without a sold
+                  price are written off; the active board stays empty until you open new flips.
+                </p>
+                <div class="form-row">
+                  <label for="import-file">Choose file</label>
+                  <input type="file" id="import-file" accept=".html,.htm,.csv,text/html,text/csv" multiple />
+                </div>
+                <div class="toolbar" style="margin-top: 8px">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-import-samples">Import bundled sheet samples</button>
+                </div>
+                <div class="hint">Loads FLIP_LOG, OVN_FLIP, WATCH_LIST, FLIPPING from <code>samples/</code> (write-offs incomplete log rows).</div>
+                <div id="import-result" class="hint"></div>
+              </div>
+
+              <div class="settings-card">
+                <h3>Backup</h3>
+                <p class="hint" style="margin-top: 0">JSON export of all local data (IndexedDB).</p>
+                <div class="toolbar">
+                  <button type="button" class="btn" id="btn-export-json">Export JSON</button>
+                  <label class="btn" style="display: inline-block">
+                    Import JSON
+                    <input type="file" id="import-json" accept=".json,application/json" hidden />
+                  </label>
+                </div>
+                <div class="hint" id="backup-meta" style="margin-top: 8px"></div>
+              </div>
+
+              <div class="settings-card">
+                <h3>Live prices</h3>
+                <p class="hint" style="margin-top: 0">
+                  Uses RuneScape Wiki RS3 Real-time Prices
+                  <code>prices.runescape.wiki/api/v2/rs</code>. Browser cannot set User-Agent; if CORS
+                  blocks requests, set an optional proxy URL that forwards with a descriptive UA.
+                </p>
+                <div class="form-row">
+                  <label for="set-proxy">Optional CORS proxy base</label>
+                  <input type="text" id="set-proxy" placeholder="https://your-worker.example/rs" />
+                </div>
+                <div class="toolbar">
+                  <button type="button" class="btn" id="btn-load-mapping">Fetch item mapping</button>
+                  <button type="button" class="btn" id="btn-test-prices">Test /latest</button>
+                </div>
+                <div class="hint" id="prices-meta" style="margin-top: 8px"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div id="modal-root"></div>
+    <div id="toast-root"></div>
+
+    <script src="js/math.js?v=amber5"></script>
+    <script src="js/db.js?v=amber5"></script>
+    <script src="js/import.js?v=amber5"></script>
+    <script src="js/prices.js?v=amber5"></script>
+    <script src="js/app.js?v=amber5"></script>
+  </body>
+</html>
