@@ -177,6 +177,9 @@ const VIEW_TITLES = {
 const NAV_COLLAPSE_KEY = "rs3ft-nav-collapsed";
 const LOG_SORT_KEY = "rs3ft-log-sort";
 const LOG_SORT_DEFAULT = "opened-desc";
+const COL_PREFS_KEY = "rs3ft-col-prefs";
+const SCOUT_LAST_KEY = "rs3ft-scout-last";
+const SCOUT_PRESETS_KEY = "rs3ft-scout-presets";
 const LOG_SORT_KEYS = new Set([
   "opened-desc",
   "opened-asc",
@@ -195,6 +198,181 @@ const LOG_SORT_KEYS = new Set([
   "net-desc",
   "net-asc",
 ]);
+
+/** Column defs per list view. Defaults = all visible (current tables). Board is fixed. */
+const VIEW_COLUMNS = {
+  queueActive: [
+    { id: "item", label: "Item", locked: true },
+    { id: "opened", label: "Opened" },
+    { id: "avg", label: "Avg" },
+    { id: "bid", label: "Bid" },
+    { id: "diff", label: "Diff" },
+    { id: "live", label: "Live low" },
+    { id: "wanted", label: "Wanted" },
+    { id: "filled", label: "Filled" },
+    { id: "wait", label: "Wait" },
+    { id: "status", label: "Status" },
+    { id: "acts", label: "Actions", locked: true },
+  ],
+  queueHistory: [
+    { id: "item", label: "Item", locked: true },
+    { id: "opened", label: "Opened" },
+    { id: "closed", label: "Closed" },
+    { id: "wait", label: "Wait" },
+    { id: "bid", label: "Bid" },
+    { id: "filled", label: "Filled" },
+    { id: "status", label: "Status" },
+    { id: "acts", label: "Actions", locked: true },
+  ],
+  watch: [
+    { id: "item", label: "Item", locked: true },
+    { id: "added", label: "Added" },
+    { id: "limit", label: "Limit" },
+    { id: "low", label: "Low" },
+    { id: "high", label: "High" },
+    { id: "guide", label: "Guide" },
+    { id: "disc", label: "Disc %" },
+    { id: "margin", label: "Margin" },
+    { id: "avg24", label: "Avg 24h" },
+    { id: "delta", label: "Δ" },
+    { id: "stretch", label: "Stretch" },
+    { id: "vol", label: "24h vol" },
+    { id: "edge", label: "Limit edge" },
+    { id: "note", label: "Note" },
+    { id: "acts", label: "Actions", locked: true },
+  ],
+  scout: [
+    { id: "item", label: "Item", locked: true },
+    { id: "limit", label: "Limit" },
+    { id: "low", label: "Low" },
+    { id: "high", label: "High" },
+    { id: "guide", label: "Guide" },
+    { id: "recent", label: "Recent" },
+    { id: "disc", label: "Disc %" },
+    { id: "margin", label: "Margin" },
+    { id: "avg24", label: "Avg 24h" },
+    { id: "delta", label: "Δ" },
+    { id: "stretch", label: "Stretch" },
+    { id: "vol", label: "24h vol" },
+    { id: "cap", label: "Cap @ limit" },
+    { id: "edge", label: "Limit edge" },
+    { id: "score", label: "Score" },
+    { id: "acts", label: "Actions", locked: true },
+  ],
+  log: [
+    { id: "opened", label: "Opened" },
+    { id: "item", label: "Item", locked: true },
+    { id: "kind", label: "Kind" },
+    { id: "status", label: "Status" },
+    { id: "buy", label: "Buy / sell-low" },
+    { id: "qty", label: "Qty" },
+    { id: "sell", label: "Sell / buy-high" },
+    { id: "cost", label: "Cost" },
+    { id: "net", label: "Net / margin" },
+    { id: "acts", label: "Actions", locked: true },
+  ],
+};
+
+function queueColViewKey() {
+  return (state.queueTab || "active") === "history" ? "queueHistory" : "queueActive";
+}
+
+function loadAllColPrefs() {
+  try {
+    const raw = localStorage.getItem(COL_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveAllColPrefs(all) {
+  try {
+    localStorage.setItem(COL_PREFS_KEY, JSON.stringify(all));
+  } catch (_) {}
+}
+
+function getColPrefs(viewKey) {
+  const cols = VIEW_COLUMNS[viewKey] || [];
+  const saved = loadAllColPrefs()[viewKey] || {};
+  const out = {};
+  cols.forEach((c) => {
+    out[c.id] = c.locked ? true : saved[c.id] !== false;
+  });
+  return out;
+}
+
+function setColVisible(viewKey, colId, visible) {
+  const cols = VIEW_COLUMNS[viewKey] || [];
+  const col = cols.find((c) => c.id === colId);
+  if (!col || col.locked) return;
+  const all = loadAllColPrefs();
+  const prefs = { ...(all[viewKey] || {}) };
+  prefs[colId] = !!visible;
+  all[viewKey] = prefs;
+  saveAllColPrefs(all);
+}
+
+function tableSelForColView(viewKey) {
+  if (viewKey === "queueActive" || viewKey === "queueHistory") return "#queue-table";
+  if (viewKey === "watch") return "#watch-table";
+  if (viewKey === "scout") return "#scout-table";
+  if (viewKey === "log") return "#log-table";
+  return null;
+}
+
+function applyColVisibility(viewKey) {
+  const tableSel = tableSelForColView(viewKey);
+  const cols = VIEW_COLUMNS[viewKey];
+  if (!tableSel || !cols) return;
+  const prefs = getColPrefs(viewKey);
+  const table = $(tableSel);
+  if (!table) return;
+  table.querySelectorAll("[data-col]").forEach((el) => {
+    const id = el.getAttribute("data-col");
+    const col = cols.find((c) => c.id === id);
+    const show = col ? prefs[id] !== false : true;
+    el.classList.toggle("col-hidden", !show);
+  });
+}
+
+function closeAllColMenus() {
+  $$(".col-menu-panel").forEach((p) => {
+    p.hidden = true;
+    p.innerHTML = "";
+  });
+}
+
+function openColMenu(menuRoot) {
+  const viewAttr = menuRoot.getAttribute("data-col-view");
+  const viewKey = viewAttr === "queue" ? queueColViewKey() : viewAttr;
+  const cols = VIEW_COLUMNS[viewKey];
+  const panel = menuRoot.querySelector(".col-menu-panel");
+  if (!cols || !panel) return;
+  const wasOpen = !panel.hidden;
+  closeAllColMenus();
+  if (wasOpen) return;
+  const prefs = getColPrefs(viewKey);
+  panel.innerHTML = cols
+    .map((c) => {
+      const checked = prefs[c.id] !== false;
+      const disabled = c.locked ? "disabled" : "";
+      return `<label class="col-menu-item${c.locked ? " is-locked" : ""}">
+        <input type="checkbox" data-col-id="${escapeAttr(c.id)}" ${checked ? "checked" : ""} ${disabled} />
+        <span>${escapeHtml(c.label)}</span>
+      </label>`;
+    })
+    .join("");
+  panel.hidden = false;
+  panel.querySelectorAll("input[data-col-id]").forEach((input) => {
+    input.addEventListener("change", () => {
+      setColVisible(viewKey, input.dataset.colId, input.checked);
+      applyColVisibility(viewKey);
+    });
+  });
+}
 
 function loadLogSort() {
   try {
@@ -664,16 +842,17 @@ function renderQueue() {
   const empty = $("#queue-empty");
   const wrap = $("#queue-table-wrap");
   const thead = $("#queue-thead");
+  const colKey = queueColViewKey();
   if (tab === "active") {
     thead.innerHTML = `<tr>
-      <th>Item</th><th>Opened</th><th class="num">Avg</th><th class="num">Bid</th>
-      <th class="num">Diff</th><th class="num">Live low</th><th class="num">Wanted</th>
-      <th class="num">Filled</th><th>Wait</th><th>Status</th><th></th>
+      <th data-col="item">Item</th><th data-col="opened">Opened</th><th class="num" data-col="avg">Avg</th><th class="num" data-col="bid">Bid</th>
+      <th class="num" data-col="diff">Diff</th><th class="num" data-col="live">Live low</th><th class="num" data-col="wanted">Wanted</th>
+      <th class="num" data-col="filled">Filled</th><th data-col="wait">Wait</th><th data-col="status">Status</th><th data-col="acts"></th>
     </tr>`;
   } else {
     thead.innerHTML = `<tr>
-      <th>Item</th><th>Opened</th><th>Closed</th><th>Wait</th>
-      <th class="num">Bid</th><th class="num">Filled</th><th>Status</th><th></th>
+      <th data-col="item">Item</th><th data-col="opened">Opened</th><th data-col="closed">Closed</th><th data-col="wait">Wait</th>
+      <th class="num" data-col="bid">Bid</th><th class="num" data-col="filled">Filled</th><th data-col="status">Status</th><th data-col="acts"></th>
     </tr>`;
   }
 
@@ -685,6 +864,7 @@ function renderQueue() {
         ? "Filled, cancelled, and promoted attempts will show here with wait duration."
         : "Plan overnight bids here. Import OVN_FLIP from Settings, or add a line manually.";
     wrap.classList.add("hidden");
+    applyColVisibility(colKey);
     return;
   }
   empty.classList.add("hidden");
@@ -696,14 +876,14 @@ function renderQueue() {
       .map((q) => {
         const wait = queueWaitMs(q);
         return `<tr>
-          <td>${itemLinkHtml(q.itemName, q.itemId)}</td>
-          <td>${fmtDate(queueOpenedAt(q))}</td>
-          <td>${fmtDate(q.closedAt)}</td>
-          <td>${formatDuration(wait)}</td>
-          <td class="num">${q.bidPrice != null ? formatGp(q.bidPrice) : "—"}</td>
-          <td class="num">${formatGp(queueQtyFilled(q))}</td>
-          <td>${queueBadge(q.status)}</td>
-          <td>${
+          <td data-col="item">${itemLinkHtml(q.itemName, q.itemId)}</td>
+          <td data-col="opened">${fmtDate(queueOpenedAt(q))}</td>
+          <td data-col="closed">${fmtDate(q.closedAt)}</td>
+          <td data-col="wait">${formatDuration(wait)}</td>
+          <td class="num" data-col="bid">${q.bidPrice != null ? formatGp(q.bidPrice) : "—"}</td>
+          <td class="num" data-col="filled">${formatGp(queueQtyFilled(q))}</td>
+          <td data-col="status">${queueBadge(q.status)}</td>
+          <td data-col="acts">${
             q.status === "filled"
               ? `<button type="button" class="btn btn-sm" data-promote="${q.id}">→ Flip</button>`
               : ""
@@ -718,17 +898,17 @@ function renderQueue() {
         const price = q.itemId ? state.prices.get(Number(q.itemId)) : null;
         const wait = queueWaitMs(q);
         return `<tr>
-          <td>${itemLinkHtml(q.itemName, q.itemId)}</td>
-          <td>${fmtDate(queueOpenedAt(q))}</td>
-          <td class="num">${q.avgPrice != null ? formatGp(q.avgPrice) : "—"}</td>
-          <td class="num">${q.bidPrice != null ? formatGp(q.bidPrice) : "—"}</td>
-          <td class="num ${clsNum(diff)}">${formatGp(diff, { signed: true })}</td>
-          <td class="num">${price?.low != null ? formatGp(price.low) : "—"}</td>
-          <td class="num">${q.qtyWanted != null ? formatGp(q.qtyWanted) : "—"}</td>
-          <td class="num">${formatGp(queueQtyFilled(q))}</td>
-          <td>${formatDuration(wait)}</td>
-          <td>${queueBadge(q.status)}</td>
-          <td>
+          <td data-col="item">${itemLinkHtml(q.itemName, q.itemId)}</td>
+          <td data-col="opened">${fmtDate(queueOpenedAt(q))}</td>
+          <td class="num" data-col="avg">${q.avgPrice != null ? formatGp(q.avgPrice) : "—"}</td>
+          <td class="num" data-col="bid">${q.bidPrice != null ? formatGp(q.bidPrice) : "—"}</td>
+          <td class="num ${clsNum(diff)}" data-col="diff">${formatGp(diff, { signed: true })}</td>
+          <td class="num" data-col="live">${price?.low != null ? formatGp(price.low) : "—"}</td>
+          <td class="num" data-col="wanted">${q.qtyWanted != null ? formatGp(q.qtyWanted) : "—"}</td>
+          <td class="num" data-col="filled">${formatGp(queueQtyFilled(q))}</td>
+          <td data-col="wait">${formatDuration(wait)}</td>
+          <td data-col="status">${queueBadge(q.status)}</td>
+          <td data-col="acts">
             <button type="button" class="btn btn-sm" data-qfill="${q.id}">Fill</button>
             <button type="button" class="btn btn-sm btn-primary" data-promote="${q.id}">→ Flip</button>
             <button type="button" class="btn btn-sm btn-ghost" data-qcancel="${q.id}">Cancel</button>
@@ -737,6 +917,8 @@ function renderQueue() {
       })
       .join("");
   }
+
+  applyColVisibility(colKey);
 
   tbody.querySelectorAll("[data-promote]").forEach((b) =>
     b.addEventListener("click", () => promoteQueue(b.dataset.promote))
@@ -1058,6 +1240,7 @@ function renderWatch() {
   if (!rows.length) {
     empty.classList.remove("hidden");
     wrap.classList.add("hidden");
+    applyColVisibility("watch");
     return;
   }
   empty.classList.add("hidden");
@@ -1079,27 +1262,28 @@ function renderWatch() {
       const guide = state.guideByName.get(w.itemName);
       const disc = guideDiscountPct(guide, price?.low);
       return `<tr>
-        <td>${itemLinkHtml(w.itemName, w.itemId)}</td>
-        <td title="${escapeAttr(added)}">${added ? fmtDate(added) : "—"}</td>
-        <td class="num">${lim != null ? formatGp(lim) : "—"}</td>
-        <td class="num">${price?.low != null ? formatGp(price.low) : "—"}</td>
-        <td class="num">${price?.high != null ? formatGp(price.high) : "—"}</td>
-        <td class="num" title="Wiki GE Market Watch / guide price">${guide != null ? formatGp(guide) : "—"}</td>
-        <td class="num ${disc == null ? "" : clsNum(disc)}" title="(guide − low) / guide">${fmtStretch(disc)}</td>
-        <td class="num ${lm == null ? "" : clsNum(lm)}" title="${escapeAttr(title)}">${lm == null ? "—" : formatGp(lm, { signed: true })}</td>
-        <td class="num ${ctx.avgMargin == null ? "" : clsNum(ctx.avgMargin)}" title="${escapeAttr(title)}">${ctx.avgMargin == null ? "—" : formatGp(ctx.avgMargin, { signed: true, compact: true })}</td>
-        <td class="num ${ctx.marginDelta == null ? "" : clsNum(ctx.marginDelta)}">${ctx.marginDelta == null ? "—" : formatGp(ctx.marginDelta, { signed: true, compact: true })}</td>
-        <td class="num ${ctx.stretchPct == null ? "" : clsNum(ctx.stretchPct)}" title="Latest margin vs 24h-avg margin">${fmtStretch(ctx.stretchPct)}</td>
-        <td class="num">${win && win.volume != null ? formatGp(win.volume, { compact: true }) : "—"}</td>
-        <td class="num ${edge == null ? "" : clsNum(edge)}">${edge == null ? "—" : formatGp(edge, { signed: true, compact: true })}</td>
-        <td>${escapeHtml(w.note || "")}</td>
-        <td>
+        <td data-col="item">${itemLinkHtml(w.itemName, w.itemId)}</td>
+        <td data-col="added" title="${escapeAttr(added)}">${added ? fmtDate(added) : "—"}</td>
+        <td class="num" data-col="limit">${lim != null ? formatGp(lim) : "—"}</td>
+        <td class="num" data-col="low">${price?.low != null ? formatGp(price.low) : "—"}</td>
+        <td class="num" data-col="high">${price?.high != null ? formatGp(price.high) : "—"}</td>
+        <td class="num" data-col="guide" title="Wiki GE Market Watch / guide price">${guide != null ? formatGp(guide) : "—"}</td>
+        <td class="num ${disc == null ? "" : clsNum(disc)}" data-col="disc" title="(guide − low) / guide">${fmtStretch(disc)}</td>
+        <td class="num ${lm == null ? "" : clsNum(lm)}" data-col="margin" title="${escapeAttr(title)}">${lm == null ? "—" : formatGp(lm, { signed: true })}</td>
+        <td class="num ${ctx.avgMargin == null ? "" : clsNum(ctx.avgMargin)}" data-col="avg24" title="${escapeAttr(title)}">${ctx.avgMargin == null ? "—" : formatGp(ctx.avgMargin, { signed: true, compact: true })}</td>
+        <td class="num ${ctx.marginDelta == null ? "" : clsNum(ctx.marginDelta)}" data-col="delta">${ctx.marginDelta == null ? "—" : formatGp(ctx.marginDelta, { signed: true, compact: true })}</td>
+        <td class="num ${ctx.stretchPct == null ? "" : clsNum(ctx.stretchPct)}" data-col="stretch" title="Latest margin vs 24h-avg margin">${fmtStretch(ctx.stretchPct)}</td>
+        <td class="num" data-col="vol">${win && win.volume != null ? formatGp(win.volume, { compact: true }) : "—"}</td>
+        <td class="num ${edge == null ? "" : clsNum(edge)}" data-col="edge">${edge == null ? "—" : formatGp(edge, { signed: true, compact: true })}</td>
+        <td data-col="note">${escapeHtml(w.note || "")}</td>
+        <td data-col="acts">
           <button type="button" class="btn btn-sm" data-wqueue="${w.id}" title="Add queue bid">Queue</button>
           <button type="button" class="btn btn-sm btn-ghost" data-delw="${w.id}">✕</button>
         </td>
       </tr>`;
     })
     .join("");
+  applyColVisibility("watch");
   tbody.querySelectorAll("[data-delw]").forEach((b) =>
     b.addEventListener("click", async () => {
       await db.del("watch", b.dataset.delw);
@@ -1119,6 +1303,77 @@ function renderWatch() {
   );
 }
 
+function scoutFilterRawValues() {
+  return {
+    minMargin: $("#scout-min-margin")?.value ?? "100k",
+    minVol: $("#scout-min-vol")?.value ?? "200",
+    maxCap: $("#scout-max-cap")?.value ?? "",
+    minLimit: $("#scout-min-limit")?.value ?? "1",
+    sort: $("#scout-sort")?.value || "score",
+    knownOnly: !!$("#scout-known")?.checked,
+    saneOnly: $("#scout-sane") ? !!$("#scout-sane").checked : true,
+    search: $("#scout-search")?.value ?? "",
+  };
+}
+
+function applyScoutFilterRaw(v, { skipPersist } = {}) {
+  if (!v || typeof v !== "object") return;
+  if ($("#scout-min-margin") && v.minMargin != null) $("#scout-min-margin").value = String(v.minMargin);
+  if ($("#scout-min-vol") && v.minVol != null) $("#scout-min-vol").value = String(v.minVol);
+  if ($("#scout-max-cap") && v.maxCap != null) $("#scout-max-cap").value = String(v.maxCap);
+  if ($("#scout-min-limit") && v.minLimit != null) $("#scout-min-limit").value = String(v.minLimit);
+  if ($("#scout-sort") && v.sort) $("#scout-sort").value = String(v.sort);
+  if ($("#scout-known")) $("#scout-known").checked = !!v.knownOnly;
+  if ($("#scout-sane")) $("#scout-sane").checked = v.saneOnly !== false;
+  if ($("#scout-search") && v.search != null) $("#scout-search").value = String(v.search);
+  if (!skipPersist) persistScoutLast();
+}
+
+function persistScoutLast() {
+  try {
+    localStorage.setItem(SCOUT_LAST_KEY, JSON.stringify(scoutFilterRawValues()));
+  } catch (_) {}
+}
+
+function loadScoutLast() {
+  try {
+    const raw = localStorage.getItem(SCOUT_LAST_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+function loadScoutPresets() {
+  try {
+    const raw = localStorage.getItem(SCOUT_PRESETS_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter((p) => p && typeof p.name === "string" && p.config) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveScoutPresets(list) {
+  try {
+    localStorage.setItem(SCOUT_PRESETS_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+function syncScoutPresetSelect(selectedName) {
+  const sel = $("#scout-preset");
+  if (!sel) return;
+  const presets = loadScoutPresets().slice().sort((a, b) => a.name.localeCompare(b.name));
+  const cur = selectedName != null ? selectedName : sel.value;
+  sel.innerHTML =
+    `<option value="">—</option>` +
+    presets.map((p) => `<option value="${escapeAttr(p.name)}">${escapeHtml(p.name)}</option>`).join("");
+  if (cur && presets.some((p) => p.name === cur)) sel.value = cur;
+  else sel.value = "";
+}
+
 function scoutFilterValues() {
   return {
     minMargin: parseMoney($("#scout-min-margin")?.value) || 0,
@@ -1134,6 +1389,7 @@ function scoutFilterValues() {
 async function runScoutScan() {
   if (state.scoutBusy) return;
   state.scoutBusy = true;
+  persistScoutLast();
   const meta = $("#scout-meta");
   if (meta) meta.textContent = "Scanning Wiki /latest + /24h…";
   try {
@@ -1206,6 +1462,7 @@ function renderScout() {
       <button type="button" class="btn btn-primary" id="btn-scout-run-empty">↻ Scan market</button>`;
     $("#btn-scout-run-empty")?.addEventListener("click", () => runScoutScan());
     wrap.classList.add("hidden");
+    applyColVisibility("scout");
     return;
   }
   if (!rows.length) {
@@ -1215,6 +1472,7 @@ function renderScout() {
       <button type="button" class="btn btn-primary" id="btn-scout-run-empty">↻ Scan market</button>`;
     $("#btn-scout-run-empty")?.addEventListener("click", () => runScoutScan());
     wrap.classList.add("hidden");
+    applyColVisibility("scout");
     return;
   }
   empty.classList.add("hidden");
@@ -1227,22 +1485,22 @@ function renderScout() {
           ? `24h avg high/low ${formatGp(r.avgHigh)} / ${formatGp(r.avgLow)}`
           : "";
       return `<tr>
-        <td>${itemLinkHtml(r.name, r.itemId)}${r.known ? ' <span class="badge badge-holding">known</span>' : ""}</td>
-        <td class="num">${r.limit != null ? formatGp(r.limit) : "—"}</td>
-        <td class="num">${formatGp(r.low)}</td>
-        <td class="num">${formatGp(r.high)}</td>
-        <td class="num" title="Wiki GE Market Watch / guide price">${r.guide != null ? formatGp(r.guide) : "—"}</td>
-        <td class="num" title="24h volume-weighted avg of high/low trades">${r.recent != null ? formatGp(Math.round(r.recent)) : "—"}</td>
-        <td class="num ${r.discPct == null ? "" : clsNum(r.discPct)}" title="(guide − low) / guide — + means insta-sell below guide">${fmtStretch(r.discPct)}</td>
-        <td class="num ${clsNum(r.margin)}">${formatGp(r.margin, { signed: true })}</td>
-        <td class="num ${r.avgMargin == null ? "" : clsNum(r.avgMargin)}" title="${escapeAttr(avgTitle)}">${r.avgMargin == null ? "—" : formatGp(r.avgMargin, { signed: true, compact: true })}</td>
-        <td class="num ${r.marginDelta == null ? "" : clsNum(r.marginDelta)}" title="Latest − 24h avg margin">${r.marginDelta == null ? "—" : formatGp(r.marginDelta, { signed: true, compact: true })}</td>
-        <td class="num ${r.stretchPct == null ? "" : clsNum(r.stretchPct)}" title="(latest − avg) / |avg|">${fmtStretch(r.stretchPct)}</td>
-        <td class="num">${formatGp(r.volume24h, { compact: true })}</td>
-        <td class="num">${r.capitalFull != null ? formatGp(r.capitalFull, { compact: true }) : "—"}</td>
-        <td class="num ${clsNum(r.limitEdge)}">${formatGp(r.limitEdge, { signed: true, compact: true })}</td>
-        <td class="num">${formatGp(Math.round(r.score), { compact: true })}</td>
-        <td>
+        <td data-col="item">${itemLinkHtml(r.name, r.itemId)}${r.known ? ' <span class="badge badge-holding">known</span>' : ""}</td>
+        <td class="num" data-col="limit">${r.limit != null ? formatGp(r.limit) : "—"}</td>
+        <td class="num" data-col="low">${formatGp(r.low)}</td>
+        <td class="num" data-col="high">${formatGp(r.high)}</td>
+        <td class="num" data-col="guide" title="Wiki GE Market Watch / guide price">${r.guide != null ? formatGp(r.guide) : "—"}</td>
+        <td class="num" data-col="recent" title="24h volume-weighted avg of high/low trades">${r.recent != null ? formatGp(Math.round(r.recent)) : "—"}</td>
+        <td class="num ${r.discPct == null ? "" : clsNum(r.discPct)}" data-col="disc" title="(guide − low) / guide — + means insta-sell below guide">${fmtStretch(r.discPct)}</td>
+        <td class="num ${clsNum(r.margin)}" data-col="margin">${formatGp(r.margin, { signed: true })}</td>
+        <td class="num ${r.avgMargin == null ? "" : clsNum(r.avgMargin)}" data-col="avg24" title="${escapeAttr(avgTitle)}">${r.avgMargin == null ? "—" : formatGp(r.avgMargin, { signed: true, compact: true })}</td>
+        <td class="num ${r.marginDelta == null ? "" : clsNum(r.marginDelta)}" data-col="delta" title="Latest − 24h avg margin">${r.marginDelta == null ? "—" : formatGp(r.marginDelta, { signed: true, compact: true })}</td>
+        <td class="num ${r.stretchPct == null ? "" : clsNum(r.stretchPct)}" data-col="stretch" title="(latest − avg) / |avg|">${fmtStretch(r.stretchPct)}</td>
+        <td class="num" data-col="vol">${formatGp(r.volume24h, { compact: true })}</td>
+        <td class="num" data-col="cap">${r.capitalFull != null ? formatGp(r.capitalFull, { compact: true }) : "—"}</td>
+        <td class="num ${clsNum(r.limitEdge)}" data-col="edge">${formatGp(r.limitEdge, { signed: true, compact: true })}</td>
+        <td class="num" data-col="score">${formatGp(Math.round(r.score), { compact: true })}</td>
+        <td data-col="acts">
           ${watchToggleBtnHtml(
             { itemId: r.itemId, itemName: r.name },
             `data-scout-watch="${r.itemId}" data-name="${escapeAttr(r.name)}"`
@@ -1253,6 +1511,8 @@ function renderScout() {
       </tr>`;
     })
     .join("");
+
+  applyColVisibility("scout");
 
   tbody.querySelectorAll("[data-scout-watch]").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -1345,6 +1605,7 @@ function renderLog() {
   if (!state.flips.length) {
     empty.classList.remove("hidden");
     wrap.classList.add("hidden");
+    applyColVisibility("log");
     return;
   }
   empty.classList.add("hidden");
@@ -1356,16 +1617,16 @@ function renderLog() {
       if (isMarginCheck(f)) {
         const m = f.orgMargin;
         return `<tr data-fid="${f.id}">
-          <td>${fmtDate(f.openedAt)}</td>
-          <td>${itemLinkHtml(f.itemName, f.itemId)}</td>
-          <td><span class="badge badge-margin">check</span></td>
-          <td><span class="badge badge-closed">noted</span></td>
-          <td class="num">${f.orgInstaSell != null ? formatGp(f.orgInstaSell) : "—"}</td>
-          <td class="num">—</td>
-          <td class="num">${f.orgInstaBuy != null ? formatGp(f.orgInstaBuy) : "—"}</td>
-          <td class="num">—</td>
-          <td class="num ${m == null ? "" : clsNum(m)}">${m == null ? "—" : formatGp(m, { signed: true })}</td>
-          <td>${watchToggleBtnHtml({ itemId: f.itemId, itemName: f.itemName }, `data-log-watch="${f.id}"`)}</td>
+          <td data-col="opened">${fmtDate(f.openedAt)}</td>
+          <td data-col="item">${itemLinkHtml(f.itemName, f.itemId)}</td>
+          <td data-col="kind"><span class="badge badge-margin">check</span></td>
+          <td data-col="status"><span class="badge badge-closed">noted</span></td>
+          <td class="num" data-col="buy">${f.orgInstaSell != null ? formatGp(f.orgInstaSell) : "—"}</td>
+          <td class="num" data-col="qty">—</td>
+          <td class="num" data-col="sell">${f.orgInstaBuy != null ? formatGp(f.orgInstaBuy) : "—"}</td>
+          <td class="num" data-col="cost">—</td>
+          <td class="num ${m == null ? "" : clsNum(m)}" data-col="net">${m == null ? "—" : formatGp(m, { signed: true })}</td>
+          <td data-col="acts">${watchToggleBtnHtml({ itemId: f.itemId, itemName: f.itemName }, `data-log-watch="${f.id}"`)}</td>
         </tr>`;
       }
       const st = flipStats(f, lotsFor(f.id), tax());
@@ -1382,19 +1643,21 @@ function renderLog() {
           ? ` title="Hold ${formatDuration(hold)}${f.buyWaitMs != null ? ` · buy wait ${formatDuration(f.buyWaitMs)} · lifecycle ${formatDuration(flipLifecycleMs(f))}` : ""}"`
           : "";
       return `<tr data-fid="${f.id}">
-        <td${holdTip}>${fmtDate(f.openedAt)}${hold != null ? ` <span style="color:var(--text-mute);font-size:11px">${formatDuration(hold)}</span>` : ""}</td>
-        <td>${itemLinkHtml(f.itemName, f.itemId)}</td>
-        <td><span class="badge badge-flip">flip</span></td>
-        <td><span class="badge badge-${badge}">${f.writeOff ? "write-off" : f.status}</span></td>
-        <td class="num">${st.avgBuy ? formatGp(st.avgBuy) : "—"}</td>
-        <td class="num">${st.boughtQty ? formatGp(st.boughtQty) : "—"}</td>
-        <td class="num">${sell != null ? formatGp(sell) : "—"}</td>
-        <td class="num">${st.cost ? formatGp(st.cost) : "—"}</td>
-        <td class="num ${f.status === "closed" ? clsNum(st.net) : ""}">${f.status === "closed" ? formatGp(st.net, { signed: true }) : "—"}</td>
-        <td>${watchToggleBtnHtml({ itemId: f.itemId, itemName: f.itemName }, `data-log-watch="${f.id}"`)}</td>
+        <td data-col="opened"${holdTip}>${fmtDate(f.openedAt)}${hold != null ? ` <span style="color:var(--text-mute);font-size:11px">${formatDuration(hold)}</span>` : ""}</td>
+        <td data-col="item">${itemLinkHtml(f.itemName, f.itemId)}</td>
+        <td data-col="kind"><span class="badge badge-flip">flip</span></td>
+        <td data-col="status"><span class="badge badge-${badge}">${f.writeOff ? "write-off" : f.status}</span></td>
+        <td class="num" data-col="buy">${st.avgBuy ? formatGp(st.avgBuy) : "—"}</td>
+        <td class="num" data-col="qty">${st.boughtQty ? formatGp(st.boughtQty) : "—"}</td>
+        <td class="num" data-col="sell">${sell != null ? formatGp(sell) : "—"}</td>
+        <td class="num" data-col="cost">${st.cost ? formatGp(st.cost) : "—"}</td>
+        <td class="num ${f.status === "closed" ? clsNum(st.net) : ""}" data-col="net">${f.status === "closed" ? formatGp(st.net, { signed: true }) : "—"}</td>
+        <td data-col="acts">${watchToggleBtnHtml({ itemId: f.itemId, itemName: f.itemName }, `data-log-watch="${f.id}"`)}</td>
       </tr>`;
     })
     .join("");
+
+  applyColVisibility("log");
 
   tbody.querySelectorAll("[data-log-watch]").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -1483,16 +1746,26 @@ function renderSettings() {
 }
 
 /* —— Modals —— */
+let modalKeyHandler = null;
+
 function closeModal() {
+  if (modalKeyHandler) {
+    document.removeEventListener("keydown", modalKeyHandler);
+    modalKeyHandler = null;
+  }
   $("#modal-root").innerHTML = "";
 }
 
 function showModal({ title, bodyHtml, footHtml, large, xl }) {
+  if (modalKeyHandler) {
+    document.removeEventListener("keydown", modalKeyHandler);
+    modalKeyHandler = null;
+  }
   const root = $("#modal-root");
   const size = xl ? "modal-xl" : large ? "modal-lg" : "";
   root.innerHTML = `
     <div class="modal-backdrop">
-      <div class="modal ${size}">
+      <div class="modal ${size}" role="dialog" aria-modal="true">
         <div class="modal-head">
           <h2>${title}</h2>
           <button type="button" class="btn btn-sm btn-ghost" data-close>✕</button>
@@ -1505,6 +1778,31 @@ function showModal({ title, bodyHtml, footHtml, large, xl }) {
   root.querySelector(".modal-backdrop").addEventListener("click", (e) => {
     if (e.target.classList.contains("modal-backdrop")) closeModal();
   });
+  modalKeyHandler = (e) => {
+    if (!$("#modal-root .modal")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    if (t && t.tagName === "BUTTON") return;
+    if (t && t.tagName === "SELECT") return;
+    const primary = root.querySelector(".modal-foot .btn-primary");
+    if (!primary || primary.disabled) return;
+    e.preventDefault();
+    primary.click();
+  };
+  document.addEventListener("keydown", modalKeyHandler);
+  const focusEl =
+    root.querySelector(
+      ".modal-body input:not([disabled]):not([type=hidden]), .modal-body select:not([disabled]), .modal-body textarea:not([disabled])"
+    ) || root.querySelector(".modal-foot .btn-primary");
+  try {
+    focusEl?.focus();
+  } catch (_) {}
   return root.querySelector(".modal");
 }
 
@@ -2632,6 +2930,7 @@ function wire() {
   $$("#queue-tab .seg-btn").forEach((b) =>
     b.addEventListener("click", () => {
       state.queueTab = b.dataset.qtab || "active";
+      closeAllColMenus();
       renderQueue();
     })
   );
@@ -2647,17 +2946,85 @@ function wire() {
   $("#btn-scout-run-empty")?.addEventListener("click", () => runScoutScan());
   ["scout-min-margin", "scout-min-vol", "scout-max-cap", "scout-min-limit"].forEach((id) => {
     $(`#${id}`)?.addEventListener("change", () => {
+      persistScoutLast();
       if (state.scoutScannedAt) runScoutScan();
     });
   });
-  $("#scout-sort")?.addEventListener("change", () => renderScout());
+  $("#scout-sort")?.addEventListener("change", () => {
+    persistScoutLast();
+    renderScout();
+  });
   $("#scout-known")?.addEventListener("change", () => {
+    persistScoutLast();
     if (state.scoutScannedAt) runScoutScan();
   });
   $("#scout-sane")?.addEventListener("change", () => {
+    persistScoutLast();
     if (state.scoutScannedAt) runScoutScan();
   });
-  $("#scout-search")?.addEventListener("input", () => renderScout());
+  $("#scout-search")?.addEventListener("input", () => {
+    persistScoutLast();
+    renderScout();
+  });
+  syncScoutPresetSelect();
+  $("#scout-preset")?.addEventListener("change", () => {
+    const name = $("#scout-preset")?.value;
+    if (!name) return;
+    const preset = loadScoutPresets().find((p) => p.name === name);
+    if (!preset) return;
+    applyScoutFilterRaw(preset.config);
+    if (state.scoutScannedAt) runScoutScan();
+    else renderScout();
+    toast(`Loaded preset “${name}”`, "ok");
+  });
+  $("#btn-scout-preset-save")?.addEventListener("click", () => {
+    const existing = $("#scout-preset")?.value || "";
+    const name = (prompt("Preset name", existing) || "").trim();
+    if (!name) return;
+    const list = loadScoutPresets();
+    const config = scoutFilterRawValues();
+    const idx = list.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (idx >= 0) list[idx] = { name: list[idx].name, config };
+    else list.push({ name, config });
+    saveScoutPresets(list);
+    syncScoutPresetSelect(idx >= 0 ? list[idx].name : name);
+    persistScoutLast();
+    toast(`Saved preset “${idx >= 0 ? list[idx].name : name}”`, "ok");
+  });
+  $("#btn-scout-preset-rename")?.addEventListener("click", () => {
+    const cur = $("#scout-preset")?.value;
+    if (!cur) return toast("Select a preset first", "error");
+    const next = (prompt("Rename preset", cur) || "").trim();
+    if (!next || next === cur) return;
+    const list = loadScoutPresets();
+    if (list.some((p) => p.name.toLowerCase() === next.toLowerCase() && p.name !== cur)) {
+      return toast("A preset with that name already exists", "error");
+    }
+    const hit = list.find((p) => p.name === cur);
+    if (!hit) return;
+    hit.name = next;
+    saveScoutPresets(list);
+    syncScoutPresetSelect(next);
+    toast(`Renamed to “${next}”`, "ok");
+  });
+  $("#btn-scout-preset-del")?.addEventListener("click", () => {
+    const cur = $("#scout-preset")?.value;
+    if (!cur) return toast("Select a preset first", "error");
+    if (!confirm(`Delete preset “${cur}”?`)) return;
+    saveScoutPresets(loadScoutPresets().filter((p) => p.name !== cur));
+    syncScoutPresetSelect("");
+    toast(`Deleted “${cur}”`, "ok");
+  });
+  document.addEventListener("click", (e) => {
+    const toggle = e.target.closest("[data-col-toggle]");
+    if (toggle) {
+      e.preventDefault();
+      const menu = toggle.closest(".col-menu");
+      if (menu) openColMenu(menu);
+      return;
+    }
+    if (!e.target.closest(".col-menu")) closeAllColMenus();
+  });
   $$("#log-kind .seg-btn").forEach((b) =>
     b.addEventListener("click", () => {
       state.logKind = b.dataset.kind || "all";
@@ -2966,6 +3333,11 @@ async function boot() {
       toast("UI wiring failed — hard-refresh (Ctrl+Shift+R)", "error");
     } catch (_) {}
   }
+  try {
+    const last = loadScoutLast();
+    if (last) applyScoutFilterRaw(last, { skipPersist: true });
+    syncScoutPresetSelect();
+  } catch (_) {}
   try {
     await db.migrateFlipKinds();
   } catch (_) {}

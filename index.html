@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/app.css?v=amber7" />
+    <link rel="stylesheet" href="css/app.css?v=amber8" />
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
@@ -236,6 +236,10 @@
                   <button type="button" class="seg-btn active" data-qtab="active">Active</button>
                   <button type="button" class="seg-btn" data-qtab="history">History</button>
                 </div>
+                <div class="col-menu" data-col-view="queue">
+                  <button type="button" class="btn btn-sm" data-col-toggle title="Show or hide columns">Columns</button>
+                  <div class="col-menu-panel" hidden></div>
+                </div>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-add-queue">+ Add bid</button>
               </div>
             </div>
@@ -273,6 +277,10 @@
                     <option value="vol-desc">24h vol</option>
                   </select>
                 </label>
+                <div class="col-menu" data-col-view="watch">
+                  <button type="button" class="btn btn-sm" data-col-toggle title="Show or hide columns">Columns</button>
+                  <div class="col-menu-panel" hidden></div>
+                </div>
                 <button type="button" class="btn btn-sm" id="btn-watch-seed" title="Add items from your flip log / margin checks">Seed from log</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-add-watch">+ Add</button>
               </div>
@@ -288,21 +296,21 @@
               <table class="data" id="watch-table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th>Added</th>
-                    <th class="num">Limit</th>
-                    <th class="num">Low</th>
-                    <th class="num">High</th>
-                    <th class="num" title="Wiki GE Market Watch / guide price">Guide</th>
-                    <th class="num" title="(guide − low) / guide — + means insta-sell below guide">Disc %</th>
-                    <th class="num">Margin</th>
-                    <th class="num" title="Post-tax margin from 24h avg high/low">Avg 24h</th>
-                    <th class="num" title="Latest − 24h avg margin">Δ</th>
-                    <th class="num" title="(latest − avg) / |avg| — + means fatter than usual">Stretch</th>
-                    <th class="num" title="24h high+low trade volume from Wiki">24h vol</th>
-                    <th class="num">Limit edge</th>
-                    <th>Note</th>
-                    <th></th>
+                    <th data-col="item">Item</th>
+                    <th data-col="added">Added</th>
+                    <th class="num" data-col="limit">Limit</th>
+                    <th class="num" data-col="low">Low</th>
+                    <th class="num" data-col="high">High</th>
+                    <th class="num" data-col="guide" title="Wiki GE Market Watch / guide price">Guide</th>
+                    <th class="num" data-col="disc" title="(guide − low) / guide — + means insta-sell below guide">Disc %</th>
+                    <th class="num" data-col="margin">Margin</th>
+                    <th class="num" data-col="avg24" title="Post-tax margin from 24h avg high/low">Avg 24h</th>
+                    <th class="num" data-col="delta" title="Latest − 24h avg margin">Δ</th>
+                    <th class="num" data-col="stretch" title="(latest − avg) / |avg| — + means fatter than usual">Stretch</th>
+                    <th class="num" data-col="vol" title="24h high+low trade volume from Wiki">24h vol</th>
+                    <th class="num" data-col="edge">Limit edge</th>
+                    <th data-col="note">Note</th>
+                    <th data-col="acts"></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -316,6 +324,10 @@
               <h1 class="sr-only">Scout</h1>
               <div class="toolbar">
                 <span class="hint" id="scout-meta"></span>
+                <div class="col-menu" data-col-view="scout">
+                  <button type="button" class="btn btn-sm" data-col-toggle title="Show or hide columns">Columns</button>
+                  <div class="col-menu-panel" hidden></div>
+                </div>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-scout-run">↻ Scan market</button>
               </div>
             </div>
@@ -358,6 +370,14 @@
                 Sane spreads
               </label>
               <input type="search" id="scout-search" placeholder="Filter name…" style="min-width: 160px" />
+              <label class="filter-inline">Preset
+                <select id="scout-preset" title="Saved Scout scan configs" style="min-width: 140px">
+                  <option value="">—</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-sm" id="btn-scout-preset-save" title="Save current filters as a named preset">Save</button>
+              <button type="button" class="btn btn-sm" id="btn-scout-preset-rename" title="Rename selected preset">Rename</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-scout-preset-del" title="Delete selected preset">Delete</button>
             </div>
             <div id="scout-empty" class="empty">
               <h2>No scout results yet</h2>
@@ -368,22 +388,22 @@
               <table class="data" id="scout-table">
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th class="num">Limit</th>
-                    <th class="num" title="Latest insta-sell (last sell)">Low</th>
-                    <th class="num" title="Latest insta-buy">High</th>
-                    <th class="num" title="Wiki GE Market Watch / guide price">Guide</th>
-                    <th class="num" title="24h volume-weighted avg of high/low trades">Recent</th>
-                    <th class="num" title="(guide − low) / guide">Disc %</th>
-                    <th class="num">Margin</th>
-                    <th class="num" title="Post-tax from 24h avg high/low">Avg 24h</th>
-                    <th class="num" title="Latest − 24h avg margin">Δ</th>
-                    <th class="num" title="(latest − avg) / |avg|">Stretch</th>
-                    <th class="num">24h vol</th>
-                    <th class="num">Cap @ limit</th>
-                    <th class="num">Limit edge</th>
-                    <th class="num">Score</th>
-                    <th></th>
+                    <th data-col="item">Item</th>
+                    <th class="num" data-col="limit">Limit</th>
+                    <th class="num" data-col="low" title="Latest insta-sell (last sell)">Low</th>
+                    <th class="num" data-col="high" title="Latest insta-buy">High</th>
+                    <th class="num" data-col="guide" title="Wiki GE Market Watch / guide price">Guide</th>
+                    <th class="num" data-col="recent" title="24h volume-weighted avg of high/low trades">Recent</th>
+                    <th class="num" data-col="disc" title="(guide − low) / guide">Disc %</th>
+                    <th class="num" data-col="margin">Margin</th>
+                    <th class="num" data-col="avg24" title="Post-tax from 24h avg high/low">Avg 24h</th>
+                    <th class="num" data-col="delta" title="Latest − 24h avg margin">Δ</th>
+                    <th class="num" data-col="stretch" title="(latest − avg) / |avg|">Stretch</th>
+                    <th class="num" data-col="vol">24h vol</th>
+                    <th class="num" data-col="cap">Cap @ limit</th>
+                    <th class="num" data-col="edge">Limit edge</th>
+                    <th class="num" data-col="score">Score</th>
+                    <th data-col="acts"></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -396,6 +416,10 @@
             <div class="view-head">
               <h1 class="sr-only">Log</h1>
               <div class="toolbar">
+                <div class="col-menu" data-col-view="log">
+                  <button type="button" class="btn btn-sm" data-col-toggle title="Show or hide columns">Columns</button>
+                  <div class="col-menu-panel" hidden></div>
+                </div>
                 <button type="button" class="btn btn-sm" id="btn-export-csv">Export CSV</button>
               </div>
             </div>
@@ -448,16 +472,16 @@
               <table class="data" id="log-table">
                 <thead>
                   <tr>
-                    <th><button type="button" class="th-sort" data-log-sort="opened">Opened<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th><button type="button" class="th-sort" data-log-sort="item">Item<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th><button type="button" class="th-sort" data-log-sort="kind">Kind<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th><button type="button" class="th-sort" data-log-sort="status">Status<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th class="num">Buy / sell-low</th>
-                    <th class="num"><button type="button" class="th-sort" data-log-sort="qty">Qty<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th class="num">Sell / buy-high</th>
-                    <th class="num"><button type="button" class="th-sort" data-log-sort="cost" title="Closed cost / open locked">Cost<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th class="num"><button type="button" class="th-sort" data-log-sort="net">Net / margin<span class="sort-ind" aria-hidden="true"></span></button></th>
-                    <th></th>
+                    <th data-col="opened"><button type="button" class="th-sort" data-log-sort="opened">Opened<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th data-col="item"><button type="button" class="th-sort" data-log-sort="item">Item<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th data-col="kind"><button type="button" class="th-sort" data-log-sort="kind">Kind<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th data-col="status"><button type="button" class="th-sort" data-log-sort="status">Status<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th class="num" data-col="buy">Buy / sell-low</th>
+                    <th class="num" data-col="qty"><button type="button" class="th-sort" data-log-sort="qty">Qty<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th class="num" data-col="sell">Sell / buy-high</th>
+                    <th class="num" data-col="cost"><button type="button" class="th-sort" data-log-sort="cost" title="Closed cost / open locked">Cost<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th class="num" data-col="net"><button type="button" class="th-sort" data-log-sort="net">Net / margin<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th data-col="acts"></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -614,10 +638,10 @@
     <div id="modal-root"></div>
     <div id="toast-root"></div>
 
-    <script src="js/math.js?v=amber7"></script>
-    <script src="js/db.js?v=amber7"></script>
-    <script src="js/import.js?v=amber7"></script>
-    <script src="js/prices.js?v=amber7"></script>
-    <script src="js/app.js?v=amber7"></script>
+    <script src="js/math.js?v=amber8"></script>
+    <script src="js/db.js?v=amber8"></script>
+    <script src="js/import.js?v=amber8"></script>
+    <script src="js/prices.js?v=amber8"></script>
+    <script src="js/app.js?v=amber8"></script>
   </body>
 </html>
