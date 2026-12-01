@@ -1094,7 +1094,7 @@ function renderWatch() {
         <td class="num ${edge == null ? "" : clsNum(edge)}">${edge == null ? "—" : formatGp(edge, { signed: true, compact: true })}</td>
         <td>${escapeHtml(w.note || "")}</td>
         <td>
-          <button type="button" class="btn btn-sm" data-wmc="${w.id}" title="Margin check">Check</button>
+          <button type="button" class="btn btn-sm" data-wqueue="${w.id}" title="Add queue bid">Queue</button>
           <button type="button" class="btn btn-sm btn-ghost" data-delw="${w.id}">✕</button>
         </td>
       </tr>`;
@@ -1107,11 +1107,11 @@ function renderWatch() {
       renderView();
     })
   );
-  tbody.querySelectorAll("[data-wmc]").forEach((b) =>
+  tbody.querySelectorAll("[data-wqueue]").forEach((b) =>
     b.addEventListener("click", () => {
-      const w = state.watch.find((x) => x.id === b.dataset.wmc);
+      const w = state.watch.find((x) => x.id === b.dataset.wqueue);
       if (!w) return;
-      openMarginCheckModal({
+      openQueueModal({
         itemName: w.itemName,
         itemId: w.itemId,
       });
@@ -1248,7 +1248,7 @@ function renderScout() {
             `data-scout-watch="${r.itemId}" data-name="${escapeAttr(r.name)}"`
           )}
           <button type="button" class="btn btn-sm btn-primary" data-scout-flip="${r.itemId}" data-name="${escapeAttr(r.name)}">Flip</button>
-          <button type="button" class="btn btn-sm" data-scout-mc="${r.itemId}" data-name="${escapeAttr(r.name)}" data-low="${r.low}" data-high="${r.high}">Check</button>
+          <button type="button" class="btn btn-sm" data-scout-queue="${r.itemId}" data-name="${escapeAttr(r.name)}" title="Add queue bid">Queue</button>
         </td>
       </tr>`;
     })
@@ -1272,13 +1272,11 @@ function renderScout() {
       })
     )
   );
-  tbody.querySelectorAll("[data-scout-mc]").forEach((b) =>
+  tbody.querySelectorAll("[data-scout-queue]").forEach((b) =>
     b.addEventListener("click", () => {
-      openMarginCheckModal({
+      openQueueModal({
         itemName: b.dataset.name,
-        itemId: Number(b.dataset.scoutMc),
-        orgInstaSell: Number(b.dataset.low),
-        orgInstaBuy: Number(b.dataset.high),
+        itemId: Number(b.dataset.scoutQueue),
       });
     })
   );
@@ -2780,21 +2778,21 @@ function wire() {
   });
 }
 
-function openQueueModal() {
+function openQueueModal(prefill = {}) {
   showModal({
     title: "Add queue bid",
     bodyHtml: `
       <div class="form-row suggest">
         <label>Item</label>
-        <input type="text" id="q-item" autocomplete="off" />
+        <input type="text" id="q-item" autocomplete="off" value="${escapeAttr(prefill.itemName || "")}" />
         <div class="suggest-list hidden" id="q-suggest"></div>
       </div>
-      <input type="hidden" id="q-itemid" value="" />
+      <input type="hidden" id="q-itemid" value="${prefill.itemId || ""}" />
       <div class="form-grid">
-        <div class="form-row"><label>Avg price</label><input type="text" id="q-avg" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.1m" /></div>
-        <div class="form-row"><label>Bid price</label><input type="text" id="q-bid" inputmode="decimal" autocomplete="off" placeholder="e.g. 1040k" /></div>
-        <div class="form-row"><label>Qty wanted</label><input type="text" id="q-want" inputmode="decimal" autocomplete="off" placeholder="e.g. 10k" /></div>
-        <div class="form-row"><label>Qty bought</label><input type="text" id="q-bought" inputmode="decimal" autocomplete="off" value="0" /></div>
+        <div class="form-row"><label>Avg price</label><input type="text" id="q-avg" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.1m" value="${prefill.avgPrice ?? ""}" /></div>
+        <div class="form-row"><label>Bid price</label><input type="text" id="q-bid" inputmode="decimal" autocomplete="off" placeholder="e.g. 1040k" value="${prefill.bidPrice ?? ""}" /></div>
+        <div class="form-row"><label>Qty wanted</label><input type="text" id="q-want" inputmode="decimal" autocomplete="off" placeholder="e.g. 10k" value="${prefill.qtyWanted ?? ""}" /></div>
+        <div class="form-row"><label>Qty bought</label><input type="text" id="q-bought" inputmode="decimal" autocomplete="off" value="${prefill.qtyBought ?? 0}" /></div>
       </div>
       <div class="quote-box" id="q-quote">
         <div><div class="label">Insta sell (low)</div><div id="q-low">—</div></div>
@@ -2833,6 +2831,17 @@ function openQueueModal() {
       if (hit.itemId) await applyQueueQuote(hit.itemId);
     },
   });
+
+  if (prefill.itemId) {
+    applyQueueQuote(Number(prefill.itemId));
+  } else if (prefill.itemName) {
+    resolveItemName(prefill.itemName).then((it) => {
+      if (!it?.itemId) return;
+      $("#q-itemid").value = it.itemId;
+      applyQueueQuote(it.itemId);
+    });
+  }
+
   $("#q-save").addEventListener("click", async () => {
     const itemName = $("#q-item").value.trim();
     if (!itemName) return toast("Item required", "error");
