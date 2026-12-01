@@ -694,6 +694,40 @@ table.data th {
   z-index: 1;
 }
 
+button.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+button.th-sort:hover,
+button.th-sort.is-active {
+  color: var(--amber, #e0a12a);
+}
+
+button.th-sort .sort-ind {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--amber, #e0a12a);
+  min-width: 0.9em;
+}
+
+table.data th.num button.th-sort {
+  width: 100%;
+  justify-content: flex-end;
+}
+
 table.data td.num,
 table.data th.num {
   text-align: right;

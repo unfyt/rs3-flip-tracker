@@ -42,6 +42,7 @@ const state = {
   prices: new Map(),
   mappingReady: false,
   logKind: "all",
+  logSort: "opened-desc",
   scoutRows: [],
   scoutScannedAt: null,
   scoutBusy: false,
@@ -174,6 +175,157 @@ const VIEW_TITLES = {
 };
 
 const NAV_COLLAPSE_KEY = "rs3ft-nav-collapsed";
+const LOG_SORT_KEY = "rs3ft-log-sort";
+const LOG_SORT_DEFAULT = "opened-desc";
+const LOG_SORT_KEYS = new Set([
+  "opened-desc",
+  "opened-asc",
+  "closed-desc",
+  "closed-asc",
+  "item-asc",
+  "item-desc",
+  "kind-asc",
+  "kind-desc",
+  "status-asc",
+  "status-desc",
+  "qty-desc",
+  "qty-asc",
+  "cost-desc",
+  "cost-asc",
+  "net-desc",
+  "net-asc",
+]);
+
+function loadLogSort() {
+  try {
+    const v = localStorage.getItem(LOG_SORT_KEY);
+    if (v && LOG_SORT_KEYS.has(v)) return v;
+  } catch (_) {}
+  return LOG_SORT_DEFAULT;
+}
+
+function saveLogSort(sort) {
+  try {
+    localStorage.setItem(LOG_SORT_KEY, sort);
+  } catch (_) {}
+}
+
+function setLogSort(sort) {
+  const next = LOG_SORT_KEYS.has(sort) ? sort : LOG_SORT_DEFAULT;
+  state.logSort = next;
+  saveLogSort(next);
+}
+
+function logSortParts(sort) {
+  const s = sort || LOG_SORT_DEFAULT;
+  const i = s.lastIndexOf("-");
+  if (i < 0) return { key: "opened", dir: "desc" };
+  return { key: s.slice(0, i), dir: s.slice(i + 1) };
+}
+
+function toggleLogSortKey(key) {
+  const cur = logSortParts(state.logSort);
+  const dir = cur.key === key && cur.dir === "desc" ? "asc" : "desc";
+  setLogSort(`${key}-${dir}`);
+}
+
+function logRowSortMeta(f) {
+  const kind = flipKind(f);
+  if (kind === "marginCheck") {
+    const m = f.orgMargin;
+    return {
+      openedAt: f.openedAt || "",
+      closedAt: f.closedAt || f.openedAt || "",
+      item: String(f.itemName || "").toLowerCase(),
+      kind: "marginCheck",
+      status: "noted",
+      qty: null,
+      cost: null,
+      net: m == null || !Number.isFinite(Number(m)) ? null : Number(m),
+    };
+  }
+  const st = flipStats(f, lotsFor(f.id), tax());
+  const badge =
+    f.writeOff || f.status === "cancelled"
+      ? "cancelled"
+      : f.status === "open"
+        ? "open"
+        : "closed";
+  const lockedOrCost =
+    f.status === "open"
+      ? st.capitalLocked || 0
+      : st.cost || 0;
+  return {
+    openedAt: f.openedAt || "",
+    closedAt: f.closedAt || "",
+    item: String(f.itemName || "").toLowerCase(),
+    kind: "flip",
+    status: badge,
+    qty: st.boughtQty || 0,
+    cost: lockedOrCost,
+    net: f.status === "closed" && Number.isFinite(Number(st.net)) ? Number(st.net) : null,
+  };
+}
+
+function cmpNullableNum(a, b, dir) {
+  const aNull = a == null || !Number.isFinite(a);
+  const bNull = b == null || !Number.isFinite(b);
+  if (aNull && bNull) return 0;
+  if (aNull) return 1;
+  if (bNull) return -1;
+  return dir === "asc" ? a - b : b - a;
+}
+
+function sortLogRows(rows) {
+  const { key, dir } = logSortParts(state.logSort || LOG_SORT_DEFAULT);
+  const list = [...rows];
+  list.sort((a, b) => {
+    const ma = logRowSortMeta(a);
+    const mb = logRowSortMeta(b);
+    if (key === "opened") {
+      const c = String(ma.openedAt).localeCompare(String(mb.openedAt));
+      return dir === "asc" ? c : -c;
+    }
+    if (key === "closed") {
+      const aEmpty = !ma.closedAt;
+      const bEmpty = !mb.closedAt;
+      if (aEmpty && bEmpty) return String(mb.openedAt).localeCompare(String(ma.openedAt));
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+      const c = String(ma.closedAt).localeCompare(String(mb.closedAt));
+      return dir === "asc" ? c : -c;
+    }
+    if (key === "item") {
+      const c = ma.item.localeCompare(mb.item);
+      return dir === "asc" ? c : -c;
+    }
+    if (key === "kind" || key === "status") {
+      const c = String(ma[key]).localeCompare(String(mb[key]));
+      return dir === "asc" ? c : -c;
+    }
+    if (key === "qty" || key === "cost" || key === "net") {
+      return cmpNullableNum(ma[key], mb[key], dir);
+    }
+    const c = String(mb.openedAt).localeCompare(String(ma.openedAt));
+    return c;
+  });
+  return list;
+}
+
+function syncLogSortUi() {
+  const sort = state.logSort || LOG_SORT_DEFAULT;
+  const sel = $("#log-sort");
+  if (sel && sel.value !== sort) sel.value = sort;
+  const { key, dir } = logSortParts(sort);
+  $$("#log-table thead [data-log-sort]").forEach((btn) => {
+    const k = btn.dataset.logSort;
+    const active = k === key;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-sort", active ? (dir === "asc" ? "ascending" : "descending") : "none");
+    const mark = btn.querySelector(".sort-ind");
+    if (mark) mark.textContent = active ? (dir === "asc" ? " ↑" : " ↓") : "";
+  });
+}
 
 function setNavCollapsed(on) {
   const app = $("#app");
@@ -1187,7 +1339,8 @@ function renderLog() {
     if (to && d && d > to) return false;
     return true;
   });
-  rows.sort((a, b) => (b.openedAt || "").localeCompare(a.openedAt || ""));
+  rows = sortLogRows(rows);
+  syncLogSortUi();
 
   const empty = $("#log-empty");
   const wrap = $("#log-table-wrap");
@@ -2517,6 +2670,17 @@ function wire() {
     $(`#${id}`)?.addEventListener("input", () => renderLog());
     $(`#${id}`)?.addEventListener("change", () => renderLog());
   });
+  $("#log-sort")?.addEventListener("change", (e) => {
+    setLogSort(e.target.value || LOG_SORT_DEFAULT);
+    renderLog();
+  });
+  $("#log-table")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-log-sort]");
+    if (!btn || !btn.closest("#log-table")) return;
+    e.preventDefault();
+    toggleLogSortKey(btn.dataset.logSort);
+    renderLog();
+  });
   $("#pnl-date")?.addEventListener("change", () => renderPnL());
 
   $("#btn-save-settings")?.addEventListener("click", async () => {
@@ -2784,6 +2948,7 @@ function openPlaybookModal() {
 }
 
 async function boot() {
+  state.logSort = loadLogSort();
   try {
     wire();
   } catch (e) {

@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/app.css?v=amber5" />
+    <link rel="stylesheet" href="css/app.css?v=amber6" />
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none" aria-hidden="true">
@@ -419,6 +419,26 @@
                 <option value="win">Wins</option>
                 <option value="loss">Losses</option>
               </select>
+              <label class="filter-inline">Sort
+                <select id="log-sort" title="Sort log rows">
+                  <option value="opened-desc">Opened ↓</option>
+                  <option value="opened-asc">Opened ↑</option>
+                  <option value="closed-desc">Closed ↓</option>
+                  <option value="closed-asc">Closed ↑</option>
+                  <option value="item-asc">Item A–Z</option>
+                  <option value="item-desc">Item Z–A</option>
+                  <option value="kind-asc">Kind A–Z</option>
+                  <option value="kind-desc">Kind Z–A</option>
+                  <option value="status-asc">Status A–Z</option>
+                  <option value="status-desc">Status Z–A</option>
+                  <option value="qty-desc">Qty ↓</option>
+                  <option value="qty-asc">Qty ↑</option>
+                  <option value="cost-desc">Cost / locked ↓</option>
+                  <option value="cost-asc">Cost / locked ↑</option>
+                  <option value="net-desc">Net ↓</option>
+                  <option value="net-asc">Net ↑</option>
+                </select>
+              </label>
             </div>
             <div id="log-empty" class="empty hidden">
               <h2>No entries yet</h2>
@@ -428,15 +448,15 @@
               <table class="data" id="log-table">
                 <thead>
                   <tr>
-                    <th>Opened</th>
-                    <th>Item</th>
-                    <th>Kind</th>
-                    <th>Status</th>
+                    <th><button type="button" class="th-sort" data-log-sort="opened">Opened<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th><button type="button" class="th-sort" data-log-sort="item">Item<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th><button type="button" class="th-sort" data-log-sort="kind">Kind<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th><button type="button" class="th-sort" data-log-sort="status">Status<span class="sort-ind" aria-hidden="true"></span></button></th>
                     <th class="num">Buy / sell-low</th>
-                    <th class="num">Qty</th>
+                    <th class="num"><button type="button" class="th-sort" data-log-sort="qty">Qty<span class="sort-ind" aria-hidden="true"></span></button></th>
                     <th class="num">Sell / buy-high</th>
-                    <th class="num">Cost</th>
-                    <th class="num">Net / margin</th>
+                    <th class="num"><button type="button" class="th-sort" data-log-sort="cost" title="Closed cost / open locked">Cost<span class="sort-ind" aria-hidden="true"></span></button></th>
+                    <th class="num"><button type="button" class="th-sort" data-log-sort="net">Net / margin<span class="sort-ind" aria-hidden="true"></span></button></th>
                     <th></th>
                   </tr>
                 </thead>
@@ -594,10 +614,10 @@
     <div id="modal-root"></div>
     <div id="toast-root"></div>
 
-    <script src="js/math.js?v=amber5"></script>
-    <script src="js/db.js?v=amber5"></script>
-    <script src="js/import.js?v=amber5"></script>
-    <script src="js/prices.js?v=amber5"></script>
-    <script src="js/app.js?v=amber5"></script>
+    <script src="js/math.js?v=amber6"></script>
+    <script src="js/db.js?v=amber6"></script>
+    <script src="js/import.js?v=amber6"></script>
+    <script src="js/prices.js?v=amber6"></script>
+    <script src="js/app.js?v=amber6"></script>
   </body>
 </html>
